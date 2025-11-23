@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Family Tree</title>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      padding: 10px;
+      overflow: hidden;
+      min-height: 100vh;
+    }
+    
+    .container {
+      max-width: 100%;
+      margin: 0 auto;
+      background: white;
+      padding: clamp(15px, 3vw, 30px);
+      border-radius: 15px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      height: 95vh;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: clamp(10px, 2vh, 20px);
+      font-size: clamp(20px, 4vw, 36px);
+      font-weight: 800;
+    }
+    
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: clamp(8px, 1.5vw, 15px);
+      margin-bottom: clamp(10px, 2vh, 20px);
+      flex-wrap: wrap;
+    }
+    
+    .controls button {
+      background: linear-gradient(135deg, #4A90E2, #357ABD);
+      color: white;
+      border: none;
+      padding: clamp(8px, 1.5vw, 12px) clamp(12px, 2vw, 20px);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: clamp(11px, 2vw, 14px);
+      font-weight: 600;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    
+    .controls button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(74, 144, 226, 0.3);
+    }
+
+    .btn-save {
+      background: linear-gradient(135deg, #27ae60, #229954) !important;
+    }
+
+    .btn-save:hover {
+      box-shadow: 0 5px 15px rgba(39, 174, 96, 0.3) !important;
+    }
+    
+    #tree-container {
+      flex: 1;
+      width: 100%;
+      overflow: auto;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      position: relative;
+      background: #fafafa;
+      touch-action: none;
+    }
+
+    #tree-svg {
+      display: block;
+      margin: 0 auto;
+    }
+    
+    .legend {
+      margin-top: clamp(10px, 2vh, 15px);
+      padding: clamp(10px, 2vw, 15px);
+      background: #f8f9fa;
+      border-radius: 10px;
+      display: flex;
+      justify-content: center;
+      gap: clamp(15px, 3vw, 25px);
+      flex-wrap: wrap;
+    }
+    
+    .legend-item {
+      display: flex;
+      align-items: center;
+      font-size: clamp(11px, 2vw, 13px);
+    }
+    
+    .legend-icon {
+      width: clamp(20px, 4vw, 30px);
+      height: clamp(20px, 4vw, 30px);
+      margin-right: 8px;
+    }
+    
+    .legend-line {
+      width: clamp(25px, 5vw, 35px);
+      height: 3px;
+      margin-right: 8px;
+    }
+
+    .zoom-level {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      padding: clamp(6px, 1.5vw, 8px) clamp(10px, 2vw, 15px);
+      border-radius: 20px;
+      font-size: clamp(11px, 2vw, 13px);
+      font-weight: 600;
+      z-index: 10;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.6);
+      animation: fadeIn 0.3s;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-content {
+      background-color: white;
+      margin: 10% auto;
+      padding: 30px;
+      border-radius: 15px;
+      width: 90%;
+      max-width: 500px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+      animation: slideIn 0.3s;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateY(-50px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .modal-header h2 {
+      color: #2c3e50;
+      font-size: 24px;
+    }
+
+    .close {
+      color: #aaa;
+      font-size: 32px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: color 0.3s;
+    }
+
+    .close:hover {
+      color: #000;
+    }
+
+    .save-options {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .save-option {
+      background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+      padding: 20px;
+      border-radius: 10px;
+      border: 2px solid #dee2e6;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .save-option:hover {
+      border-color: #4A90E2;
+      transform: translateX(5px);
+      box-shadow: 0 4px 12px rgba(74, 144, 226, 0.2);
+    }
+
+    .save-option-icon {
+      font-size: 32px;
+    }
+
+    .save-option-text h3 {
+      color: #2c3e50;
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+
+    .save-option-text p {
+      color: #6c757d;
+      font-size: 13px;
+    }
+
+    /* Heartbeat Animation */
+    @keyframes heartbeat {
+      0% { transform: scale(1); }
+      14% { transform: scale(1.15); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.15); }
+      56% { transform: scale(1); }
+      100% { transform: scale(1); }
+    }
+
+    .heart-icon {
+      animation: heartbeat 1.5s ease-in-out infinite;
+      transform-origin: center center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🌳 Muley Family Tree</h1>
+    
+    <div class="controls">
+      <button onclick="zoomIn()">🔍+ Zoom In</button>
+      <button onclick="zoomOut()">🔍- Zoom Out</button>
+      <button onclick="resetZoom()">⊙ Reset</button>
+      <button onclick="fitToScreen()">📐 Fit</button>
+      <button class="btn-save" onclick="openSaveModal()">💾 Save & Share</button>
+    </div>
+
+    <div id="tree-container">
+      <div class="zoom-level" id="zoomLevel">100%</div>
+      <svg id="tree-svg"></svg>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item">
+        <svg class="legend-icon" viewBox="0 0 24 24" fill="#1976d2">
+          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+        </svg>
+        <span><strong>Adult Male</strong></span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-icon" viewBox="0 0 24 24" fill="#c2185b">
+          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+        </svg>
+        <span><strong>Adult Female</strong></span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-icon" viewBox="0 0 24 24" fill="#1976d2">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M12 14c-3 0-6 1.5-6 3v2h12v-2c0-1.5-3-3-6-3z"/>
+        </svg>
+        <span><strong>Boy</strong></span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-icon" viewBox="0 0 24 24" fill="#c2185b">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M12 14c-3 0-6 1.5-6 3v2h12v-2c0-1.5-3-3-6-3z"/>
+        </svg>
+        <span><strong>Girl</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="saveModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>💾 Save & Share</h2>
+        <span class="close" onclick="closeSaveModal()">&times;</span>
+      </div>
+      <div class="save-options">
+        <div class="save-option" onclick="saveAsPNG()">
+          <div class="save-option-icon">🖼️</div>
+          <div class="save-option-text">
+            <h3>Save as PNG</h3>
+            <p>High-quality image (recommended)</p>
+          </div>
+        </div>
+        <div class="save-option" onclick="saveAsSVG()">
+          <div class="save-option-icon">📐</div>
+          <div class="save-option-text">
+            <h3>Save as SVG</h3>
+            <p>Scalable vector graphics</p>
+          </div>
+        </div>
+        <div class="save-option" onclick="saveAsPDF()">
+          <div class="save-option-icon">📄</div>
+          <div class="save-option-text">
+            <h3>Save as PDF</h3>
+            <p>Printable document</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    let currentZoom = 1;
+    let svg, g, zoom;
+
+   const familyData = {
+  name: "Rajendra Kulkarni",
+  gender: "male",
+  age: 68,
+  occupation: "Retired Teacher",
+  spouse: {
+    name: "Meera Kulkarni",
+    gender: "female",
+    age: 63,
+    occupation: "Homemaker"
+  },
+  children: [
+    {
+      name: "Amit Kulkarni",
+      gender: "male",
+      age: 38,
+      occupation: "Software Architect",
+      spouse: {
+        name: "Neha Kulkarni",
+        gender: "female",
+        age: 35,
+        occupation: "Pharmacist"
+      },
+      children: [
+        {
+          name: "Advika Kulkarni",
+          gender: "female",
+          age: 7,
+          occupation: "Student"
+        },
+        {
+          name: "Rudra Kulkarni",
+          gender: "male",
+          age: 3,
+          occupation: "Toddler"
+        },
+        {
+          name: "Mihika Kulkarni",
+          gender: "female",
+          age: 6,
+          occupation: "Student"
+        }
+      ]
+    },
+    {
+      name: "Shreya Patil",
+      gender: "female",
+      age: 28,
+      occupation: "Graphic Designer",
+      spouse: {
+        name: "Nikhil Patil",
+        gender: "male",
+        age: 30,
+        occupation: "Lecturer"
+      },
+      children: [
+        {
+          name: "Aarav Patil",
+          gender: "male",
+          age: 5,
+          occupation: "Student"
+        }
+      ]
+    },
+    {
+      name: "Pooja Deshmukh",
+      gender: "female",
+      age: 32,
+      occupation: "HR Manager",
+      spouse: {
+        name: "Sagar Deshmukh",
+        gender: "male",
+        age: 34,
+        occupation: "Civil Engineer"
+      },
+      children: [
+        {
+          name: "Vihaan Deshmukh",
+          gender: "male",
+          age: 4,
+          occupation: "Toddler"
+        },
+        {
+          name: "Baby Deshmukh",
+          gender: "unknown",
+          age: "?",
+          occupation: "Not born yet"
+        }
+      ]
+    }
+  ]
+};
+
+
+    const maleAdultIcon = `M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z`;
+    const femaleAdultIcon = `M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z`;
+    const boyIcon = `M12 2C9.24 2 7 4.24 7 7s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 12c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z`;
+    const girlIcon = `M12 2C9.24 2 7 4.24 7 7s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 12c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z`;
+    const heartIcon = `M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z`;
+
+    function isChild(age) {
+      return age !== '?' && parseInt(age) < 18;
+    }
+
+    function initTree() {
+      const container = document.getElementById('tree-container');
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      d3.select("#tree-svg").selectAll("*").remove();
+
+      svg = d3.select("#tree-svg")
+        .attr("width", width)
+        .attr("height", height)
+        .attr("xmlns", "http://www.w3.org/2000/svg");
+
+      const defs = svg.append("defs");
+      
+      // Add CSS animation to SVG
+      const styleElement = defs.append("style")
+        .attr("type", "text/css");
+      
+      styleElement.text(`
+        .link { fill: none; stroke: #4ECDC4; stroke-width: 3px; }
+        .couple-card { filter: drop-shadow(0px 6px 20px rgba(0,0,0,0.15)); }
+        .single-card { filter: drop-shadow(0px 4px 12px rgba(0,0,0,0.15)); }
+        text { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        @keyframes heartbeat {
+          0% { transform: scale(1); }
+          14% { transform: scale(1.15); }
+          28% { transform: scale(1); }
+          42% { transform: scale(1.15); }
+          56% { transform: scale(1); }
+          100% { transform: scale(1); }
+        }
+        
+        .heart-icon {
+          animation: heartbeat 1.5s ease-in-out infinite;
+          transform-origin: center center;
+          transform-box: fill-box;
+        }
+      `);
+
+      zoom = d3.zoom()
+        .scaleExtent([0.2, 4])
+        .on("zoom", (event) => {
+          g.attr("transform", event.transform);
+          currentZoom = event.transform.k;
+          updateZoomLevel();
+        });
+
+      svg.call(zoom);
+      g = svg.append("g");
+
+      const nodeWidth = 350;
+      const nodeHeight = 120;
+
+      const tree = d3.tree()
+        .size([width - 200, height - 200])
+        .separation((a, b) => (a.parent === b.parent ? 1.5 : 2));
+
+      const root = d3.hierarchy(familyData, d => d.children || null);
+      tree(root);
+
+      const maleGradient = defs.append("linearGradient")
+        .attr("id", "maleGradient")
+        .attr("x1", "0%").attr("y1", "0%")
+        .attr("x2", "100%").attr("y2", "100%");
+      maleGradient.append("stop").attr("offset", "0%").attr("stop-color", "#e3f2fd");
+      maleGradient.append("stop").attr("offset", "100%").attr("stop-color", "#bbdefb");
+
+      const femaleGradient = defs.append("linearGradient")
+        .attr("id", "femaleGradient")
+        .attr("x1", "0%").attr("y1", "0%")
+        .attr("x2", "100%").attr("y2", "100%");
+      femaleGradient.append("stop").attr("offset", "0%").attr("stop-color", "#fce4ec");
+      femaleGradient.append("stop").attr("offset", "100%").attr("stop-color", "#f8bbd0");
+
+      const unknownGradient = defs.append("linearGradient")
+        .attr("id", "unknownGradient")
+        .attr("x1", "0%").attr("y1", "0%")
+        .attr("x2", "100%").attr("y2", "100%");
+      unknownGradient.append("stop").attr("offset", "0%").attr("stop-color", "#fff9c4");
+      unknownGradient.append("stop").attr("offset", "100%").attr("stop-color", "#fff59d");
+
+      g.selectAll(".link")
+        .data(root.links())
+        .enter()
+        .append("path")
+        .attr("class", "link")
+        .attr("d", d3.linkVertical()
+          .x(d => d.x)
+          .y(d => d.y))
+        .attr("fill", "none")
+        .attr("stroke", "#4ECDC4")
+        .attr("stroke-width", 3);
+
+      const node = g.selectAll(".node")
+        .data(root.descendants())
+        .enter()
+        .append("g")
+        .attr("class", "node")
+        .attr("transform", d => `translate(${d.x},${d.y})`);
+
+      node.each(function(d) {
+        const nodeGroup = d3.select(this);
+        
+        if (d.data.spouse) {
+          createCoupleCard(nodeGroup, d.data, d.data.spouse);
+        } else {
+          createSingleCard(nodeGroup, d.data);
+        }
+      });
+
+      function getGradientUrl(gender) {
+        if (gender === "male") return "url(#maleGradient)";
+        if (gender === "female") return "url(#femaleGradient)";
+        return "url(#unknownGradient)";
+      }
+
+      function getStrokeColor(gender) {
+        if (gender === "male") return "#1976d2";
+        if (gender === "female") return "#c2185b";
+        return "#fbc02d";
+      }
+
+      function getIcon(person) {
+        if (person.gender === "unknown") return null;
+        
+        const child = isChild(person.age);
+        
+        if (person.gender === "male") {
+          return child ? boyIcon : maleAdultIcon;
+        } else {
+          return child ? girlIcon : femaleAdultIcon;
+        }
+      }
+
+      function createCoupleCard(parent, person1, person2) {
+        const cardGroup = parent.append("g").attr("class", "couple-card");
+
+        cardGroup.append("rect")
+          .attr("x", -nodeWidth / 2)
+          .attr("y", -nodeHeight / 2)
+          .attr("width", nodeWidth)
+          .attr("height", nodeHeight)
+          .attr("rx", 20)
+          .attr("fill", "white")
+          .attr("stroke", "#9C27B0")
+          .attr("stroke-width", 3);
+
+        const person1Group = cardGroup.append("g")
+          .attr("transform", `translate(${-nodeWidth / 4}, 0)`);
+        createPersonInCouple(person1Group, person1);
+
+        // Heart with heartbeat animation - PERFECTLY CENTERED
+        const heartGroup = cardGroup.append("g")
+          .attr("class", "heart-icon")
+          .attr("transform", `translate(0, 0)`); // Centered at x=0, y=0
+        
+        heartGroup.append("path")
+          .attr("d", heartIcon)
+          .attr("transform", `translate(-12, -12) scale(1.3)`)
+          .attr("fill", "#FF6B6B");
+
+        const person2Group = cardGroup.append("g")
+          .attr("transform", `translate(${nodeWidth / 4}, 0)`);
+        createPersonInCouple(person2Group, person2);
+      }
+
+      function createPersonInCouple(parent, person) {
+        const miniCard = parent.append("g");
+
+        miniCard.append("rect")
+          .attr("x", -65)
+          .attr("y", -50)
+          .attr("width", 130)
+          .attr("height", 100)
+          .attr("rx", 12)
+          .attr("fill", getGradientUrl(person.gender))
+          .attr("stroke", getStrokeColor(person.gender))
+          .attr("stroke-width", 2);
+
+        if (person.gender === "unknown") {
+          miniCard.append("circle")
+            .attr("cx", 0)
+            .attr("cy", -30)
+            .attr("r", 10)
+            .attr("fill", "#fbc02d");
+          
+          miniCard.append("text")
+            .attr("x", 0)
+            .attr("y", -26)
+            .attr("text-anchor", "middle")
+            .style("font-size", "12px")
+            .style("font-weight", "bold")
+            .style("fill", "white")
+            .text("?");
+        } else {
+          const iconPath = getIcon(person);
+          const child = isChild(person.age);
+          miniCard.append("path")
+            .attr("d", iconPath)
+            .attr("transform", child ? `translate(-12, -42) scale(0.9)` : `translate(-12, -42) scale(1)`)
+            .attr("fill", getStrokeColor(person.gender));
+        }
+
+        miniCard.append("text")
+          .attr("y", -10)
+          .attr("text-anchor", "middle")
+          .style("font-weight", "bold")
+          .style("font-size", "11px")
+          .style("fill", "#2c3e50")
+          .text(person.name);
+
+        miniCard.append("text")
+          .attr("y", 8)
+          .attr("text-anchor", "middle")
+          .style("font-size", "9px")
+          .style("fill", "#546e7a")
+          .text(`${person.age}`);
+
+        miniCard.append("text")
+          .attr("y", 22)
+          .attr("text-anchor", "middle")
+          .style("font-size", "9px")
+          .style("fill", "#546e7a")
+          .text(person.occupation);
+      }
+
+      function createSingleCard(parent, person) {
+        const cardGroup = parent.append("g").attr("class", "single-card");
+
+        cardGroup.append("rect")
+          .attr("x", -80)
+          .attr("y", -nodeHeight / 2)
+          .attr("width", 160)
+          .attr("height", nodeHeight)
+          .attr("rx", 15)
+          .attr("fill", getGradientUrl(person.gender))
+          .attr("stroke", getStrokeColor(person.gender))
+          .attr("stroke-width", 3);
+
+        if (person.gender === "unknown") {
+          cardGroup.append("circle")
+            .attr("cx", 0)
+            .attr("cy", -nodeHeight / 2 + 20)
+            .attr("r", 12)
+            .attr("fill", "#fbc02d");
+          
+          cardGroup.append("text")
+            .attr("x", 0)
+            .attr("y", -nodeHeight / 2 + 25)
+            .attr("text-anchor", "middle")
+            .style("font-size", "14px")
+            .style("font-weight", "bold")
+            .style("fill", "white")
+            .text("?");
+        } else {
+          const iconPath = getIcon(person);
+          const child = isChild(person.age);
+          cardGroup.append("path")
+            .attr("d", iconPath)
+            .attr("transform", child ? 
+              `translate(-12, ${-nodeHeight / 2 + 8}) scale(0.9)` : 
+              `translate(-12, ${-nodeHeight / 2 + 8}) scale(1)`)
+            .attr("fill", getStrokeColor(person.gender));
+        }
+
+        cardGroup.append("text")
+          .attr("y", -5)
+          .attr("text-anchor", "middle")
+          .style("font-weight", "bold")
+          .style("font-size", "13px")
+          .style("fill", "#2c3e50")
+          .text(person.name);
+
+        cardGroup.append("text")
+          .attr("y", 15)
+          .attr("text-anchor", "middle")
+          .style("font-size", "11px")
+          .style("fill", "#546e7a")
+          .text(`${person.age} • ${person.occupation}`);
+      }
+
+      const bounds = g.node().getBBox();
+      const scale = Math.min(width / bounds.width, height / bounds.height) * 0.8;
+
+      svg.call(zoom.transform, d3.zoomIdentity
+        .translate(width / 2 - (bounds.x + bounds.width / 2) * scale, 
+                   height / 2 - (bounds.y + bounds.height / 2) * scale)
+        .scale(scale));
+
+      currentZoom = scale;
+      updateZoomLevel();
+    }
+
+    function zoomIn() {
+      svg.transition().duration(300).call(zoom.scaleBy, 1.3);
+    }
+
+    function zoomOut() {
+      svg.transition().duration(300).call(zoom.scaleBy, 0.7);
+    }
+
+    function resetZoom() {
+      initTree();
+    }
+
+    function fitToScreen() {
+      const container = document.getElementById('tree-container');
+      const bounds = g.node().getBBox();
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      const scale = Math.min(width / bounds.width, height / bounds.height) * 0.9;
+      const midX = bounds.x + bounds.width / 2;
+      const midY = bounds.y + bounds.height / 2;
+
+      svg.transition().duration(500).call(
+        zoom.transform,
+        d3.zoomIdentity
+          .translate(width / 2 - midX * scale, height / 2 - midY * scale)
+          .scale(scale)
+      );
+    }
+
+    function updateZoomLevel() {
+      document.getElementById('zoomLevel').textContent = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    function openSaveModal() {
+      document.getElementById('saveModal').style.display = 'block';
+    }
+
+    function closeSaveModal() {
+      document.getElementById('saveModal').style.display = 'none';
+    }
+
+    function saveAsPNG() {
+      const svgElement = document.getElementById('tree-svg');
+      const serializer = new XMLSerializer();
+      let svgString = serializer.serializeToString(svgElement);
+      
+      if (!svgString.match(/^<svg[^>]+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)) {
+        svgString = svgString.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+      
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      
+      const blob = new Blob([svgString], {type: 'image/svg+xml;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      
+      img.onload = function() {
+        canvas.width = img.width * 2;
+        canvas.height = img.height * 2;
+        
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        
+        canvas.toBlob(function(blob) {
+          const link = document.createElement('a');
+          link.download = 'muley-family-tree.png';
+          link.href = URL.createObjectURL(blob);
+          link.click();
+          URL.revokeObjectURL(url);
+          closeSaveModal();
+        }, 'image/png');
+      };
+      
+      img.src = url;
+    }
+
+    function saveAsSVG() {
+      const svgElement = document.getElementById('tree-svg');
+      const serializer = new XMLSerializer();
+      let svgString = serializer.serializeToString(svgElement);
+      
+      const blob = new Blob([svgString], {type: 'image/svg+xml;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      
+      const link = document.createElement('a');
+      link.download = 'muley-family-tree.svg';
+      link.href = url;
+      link.click();
+      URL.revokeObjectURL(url);
+      closeSaveModal();
+    }
+
+    function saveAsPDF() {
+      const { jsPDF } = window.jspdf;
+      const svgElement = document.getElementById('tree-svg');
+      
+      const svgWidth = svgElement.width.baseVal.value;
+      const svgHeight = svgElement.height.baseVal.value;
+      
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const scale = 2;
+      canvas.width = svgWidth * scale;
+      canvas.height = svgHeight * scale;
+      
+      const serializer = new XMLSerializer();
+      let svgString = serializer.serializeToString(svgElement);
+      
+      const img = new Image();
+      const blob = new Blob([svgString], {type: 'image/svg+xml;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      
+      img.onload = function() {
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        
+        const imgData = canvas.toDataURL('image/png');
+        
+        const pdf = new jsPDF({
+          orientation: svgWidth > svgHeight ? 'landscape' : 'portrait',
+          unit: 'mm',
+          format: 'a4'
+        });
+        
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const ratio = Math.min(pageWidth / svgWidth, pageHeight / svgHeight);
+        
+        const imgWidth = svgWidth * ratio * 0.9;
+        const imgHeight = svgHeight * ratio * 0.9;
+        const x = (pageWidth - imgWidth) / 2;
+        const y = (pageHeight - imgHeight) / 2;
+        
+        pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight);
+        pdf.save('muley-family-tree.pdf');
+        
+        URL.revokeObjectURL(url);
+        closeSaveModal();
+      };
+      
+      img.src = url;
+    }
+
+    window.onclick = function(event) {
+      const modal = document.getElementById('saveModal');
+      if (event.target == modal) {
+        closeSaveModal();
+      }
+    }
+
+    window.addEventListener('load', () => setTimeout(initTree, 300));
+    window.addEventListener('resize', () => {
+      clearTimeout(window.resizeTimeout);
+      window.resizeTimeout = setTimeout(initTree, 500);
+    });
+  </script>
+</body>
+</html>
